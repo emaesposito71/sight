@@ -7,8 +7,8 @@ senza passare dal player con le pubblicità.
     GET /api/vixsrc/resolve?type=movie&id={tmdbId}
     GET /api/vixsrc/resolve?type=tv&id={tmdbId}&s={stagione}&e={episodio}
 
-Le richieste a vixsrc escono da Cloudflare WARP (SOCKS5 locale su
-127.0.0.1:1080, avviato da entrypoint.sh) con TLS impersonation Chrome
+Le richieste a vixsrc escono da Cloudflare WARP su MASQUE (SOCKS5 locale su
+127.0.0.1:1080, usque avviato da entrypoint.sh) con TLS impersonation Chrome
 (curl_cffi): gli IP datacenter di Render sono bloccati da vixsrc, quelli
 WARP no.
 
@@ -25,7 +25,7 @@ from curl_cffi import requests as curl_requests
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
-WARP_SOCKS = "socks5h://127.0.0.1:1080"  # wireproxy (vedi entrypoint.sh)
+WARP_SOCKS = "socks5h://127.0.0.1:1080"  # usque/MASQUE (vedi entrypoint.sh)
 PROXIES = {"http": WARP_SOCKS, "https": WARP_SOCKS}
 UA = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -135,14 +135,26 @@ def parse_playlist(html: str, domain: str):
 @app.get("/health")
 def health():
     warp = False
+    egress_ip = None
+    egress_loc = None
     try:
         r = curl_requests.get(
             "https://www.cloudflare.com/cdn-cgi/trace", proxies=PROXIES, timeout=8
         )
         warp = "warp=on" in r.text
+        m = re.search(r"^ip=([0-9.]+)", r.text, re.M)
+        egress_ip = m.group(1) if m else None
+        m = re.search(r"^loc=(\w+)", r.text, re.M)
+        egress_loc = m.group(1) if m else None
     except Exception:
         pass
-    return {"ok": True, "warp": warp, "service": "omniprime-vixsrc-resolver"}
+    return {
+        "ok": True,
+        "warp": warp,
+        "egress_ip": egress_ip,
+        "egress_loc": egress_loc,
+        "service": "omniprime-vixsrc-resolver",
+    }
 
 
 @app.get("/api/vixsrc/resolve")
