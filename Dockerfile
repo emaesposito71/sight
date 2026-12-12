@@ -18,7 +18,7 @@ RUN set -eux; \
         *) echo "Architettura non supportata: $arch" >&2; exit 1 ;; \
     esac; \
     apt-get update && apt-get install -y --no-install-recommends \
-        curl ca-certificates netcat-openbsd \
+        curl ca-certificates netcat-openbsd jq wireguard-tools \
     && rm -rf /var/lib/apt/lists/*; \
     curl -fL "https://raw.githubusercontent.com/lanrat/wireguard-warp-generator/${WARP_GENERATOR_COMMIT}/scripts/warp-register.sh" \
         -o /usr/local/bin/warp-register; \
