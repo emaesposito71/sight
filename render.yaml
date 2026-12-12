@@ -1,0 +1,12 @@
+# Deploy su Render (Docker runtime). In alternativa, da Dashboard:
+# New -> Web Service -> Docker -> seleziona questa cartella.
+services:
+  - type: web
+    name: omniprime-vixsrc-resolver
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    envVars:
+      - key: PYTHONUNBUFFERED
+        value: 1
+    # WARP_CONF_B64 (opzionale): config WARP pre-registrata in base64.
+    # Se assente, il container registra un nuovo device WARP a ogni avvio.
